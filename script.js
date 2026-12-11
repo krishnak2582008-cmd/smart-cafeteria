@@ -9,11 +9,11 @@
 /* ---------- 1. CONFIG: the values you are most likely to change ---------- */
 var CONFIG = {
   ADMIN_DEMO_PIN: '1234',                 // demo-only PIN (NOT real security: anyone can read this file)
-  UPI_ID: 'yourname@upi',                 // <-- put your own UPI ID here
-  UPI_PAYEE_NAME: 'Smart Cafeteria (Demo)',// name shown in the UPI app
+  UPI_ID: 'krishnakumar1409@yesfam',                 // <-- put your own UPI ID here
+  UPI_PAYEE_NAME: 'Krishnakumar M',// name shown in the UPI app
   UPI_NOTE: 'Smart Cafeteria demo',       // note shown in the UPI app
-  DEMO_AMOUNT: 50,                        // default amount in rupees
-  QR_IMAGE: 'assets/qr-placeholder.png',  // <-- replace this file (or change the path) with your QR image
+  DEMO_AMOUNT: 55,                        // default amount in rupees
+  QR_IMAGE: 'qr-placeholder.png',  // <-- replace this file (or change the path) with your QR image
   SIM_INTERVAL_SEC: 5,                    // simulation: one tick every N seconds (= 1 simulated minute)
   DEFAULT_LAMBDA: 1.5,                    // sample arrivals per minute (demo value)
   DEFAULT_MU: 0.8,                        // sample students served per counter per minute (demo value)
