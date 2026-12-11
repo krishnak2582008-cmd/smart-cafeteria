@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="description" content="Smart Cafeteria: digital queue tokens and waiting-time estimates for the college cafeteria. Educational prototype.">
+<title>Smart Cafeteria | Less Waiting. More Time for Lunch.</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+  HOW THIS FILE IS ORGANISED (read this first)
+  - This is a single-page website. Every "page" below is a <section class="page"> with its own id.
+  - The menu links (#home, #token, ...) show one section at a time. script.js handles that.
+  - All the numbers you see (queue, tokens, charts) are filled in by script.js from localStorage.
+-->
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ===================== HEADER + NAVIGATION ===================== -->
+<header class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="#home" aria-label="Smart Cafeteria home">
+      <span class="logo"><i data-i="utensils"></i></span>
+      <span class="brand-text"><strong>Smart Cafeteria</strong><small>Educational prototype</small></span>
+    </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><i data-i="menu"></i></button>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#token" data-nav="token">Get Token</a>
+      <a href="#track" data-nav="track">Track Queue</a>
+      <a href="#payment" data-nav="payment">Payment</a>
+      <a href="#about" data-nav="about">About</a>
+      <a href="#admin" data-nav="admin">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="demo-ribbon" role="note">Demonstration data. This is a college project, not the real cafeteria system.</div>
+
+<main id="main" class="wrap">
+
+<!-- ===================== HOME ===================== -->
+<section class="page" id="page-home" data-title="Home" aria-labelledby="h-home">
+  <div class="hero">
+    <div class="hero-text">
+      <span class="pill"><i data-i="shield"></i> B.Tech CSE (Cybersecurity) mini-project</span>
+      <h1 id="h-home" tabindex="-1">Less Waiting. <span class="accent">More Time for Lunch.</span></h1>
+      <p class="lead">Smart Cafeteria replaces the long billing-counter line with a digital token. Get a token from your phone, watch your position move, and walk to the counter when it is almost your turn.</p>
+      <div class="btn-row">
+        <a class="btn primary" href="#token"><i data-i="ticket"></i> Get a Token</a>
+        <a class="btn" href="#track"><i data-i="activity"></i> Track Queue</a>
+        <a class="btn ghost" href="#admin"><i data-i="lock"></i> Admin Dashboard</a>
+      </div>
+    </div>
+    <div class="hero-card card" aria-live="polite">
+      <div class="card-title"><i data-i="activity"></i> Queue right now <span class="tag demo">Demo data</span></div>
+      <div class="mini-stats">
+        <div><span class="num" data-bind="waiting">0</span><span class="lbl">Waiting</span></div>
+        <div><span class="num" data-bind="serving-label">None</span><span class="lbl">Now serving</span></div>
+        <div><span class="num" data-bind="counters">0</span><span class="lbl">Active counters</span></div>
+        <div><span class="num" data-bind="eta-short">–</span><span class="lbl">Est. wait</span></div>
+      </div>
+      <p class="muted small">Numbers are stored in your own browser. They are not shared with other phones or computers.</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card">
+      <h2><i data-i="alert"></i> The problem</h2>
+      <p>Between <strong>12:30 PM and 1:30 PM</strong> the main cafeteria billing counter is crowded. Students stand in line for a long time, lose part of their lunch break, and may reach their afternoon classes late.</p>
+      <p>Nobody can see how long the line is before joining it, so everyone joins and the line only grows.</p>
+    </article>
+    <article class="card">
+      <h2><i data-i="check"></i> The idea</h2>
+      <p>A digital token gives each student a place in the queue. The system shows people ahead, the token being served, and an estimated waiting time, so students can plan their lunch instead of standing still.</p>
+      <p class="muted small">The estimate is a simple demonstration formula, explained on the Track Queue page.</p>
+    </article>
+  </div>
+
+  <h2 class="section-title">How the digital token works</h2>
+  <ol class="steps">
+    <li class="card"><span class="step-n">1</span><h3>Get a token</h3><p>Enter a display name, pick an open counter, press the button.</p></li>
+    <li class="card"><span class="step-n">2</span><h3>Watch your position</h3><p>See how many people are ahead and your estimated wait.</p></li>
+    <li class="card"><span class="step-n">3</span><h3>Get called</h3><p>When staff call your token, go to your counter.</p></li>
+    <li class="card"><span class="step-n">4</span><h3>Pay and eat</h3><p>Finish billing and enjoy your lunch break.</p></li>
+  </ol>
+
+  <div class="notice"><i data-i="info"></i><div><strong>Educational prototype.</strong> This website is an academic demonstration. It is not officially connected to the university or the cafeteria, and it does not collect real payments.</div></div>
+</section>
+
+<!-- ===================== STUDENT: GET TOKEN ===================== -->
+<section class="page" id="page-token" data-title="Get Token" aria-labelledby="h-token" hidden>
+  <header class="page-head"><h1 id="h-token" tabindex="-1">Student dashboard</h1><p class="muted">Get a digital queue token and follow your place in line.</p></header>
+
+  <div class="grid-2">
+    <div class="card" id="tokenFormCard">
+      <h2><i data-i="ticket"></i> Get a token</h2>
+      <form id="tokenForm" novalidate>
+        <label for="studentName">Your name or a temporary display name</label>
+        <input id="studentName" name="studentName" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Riya or Guest42">
+        <label for="counterSelect">Billing counter</label>
+        <select id="counterSelect" name="counterSelect"></select>
+        <p class="form-msg" id="tokenMsg" role="alert" hidden></p>
+        <button class="btn primary block" type="submit"><i data-i="ticket"></i> Generate my token</button>
+      </form>
+      <p class="muted small">Tip: use any name you like. Do not enter passwords or personal data.</p>
+    </div>
+
+    <div class="card token-card" id="myTokenCard" aria-live="polite">
+      <h2><i data-i="clock"></i> My token</h2>
+      <div id="myTokenBody"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><i data-i="chart"></i> My recent tokens</h2>
+    <div class="table-wrap">
+      <table class="table" id="historyTable">
+        <thead><tr><th>Token</th><th>Counter</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small" id="historyEmpty">No tokens yet. Generate one above.</p>
+  </div>
+</section>
+
+<!-- ===================== LIVE QUEUE TRACKING ===================== -->
+<section class="page" id="page-track" data-title="Track Queue" aria-labelledby="h-track" hidden>
+  <header class="page-head">
+    <h1 id="h-track" tabindex="-1">Live queue tracking</h1>
+    <p class="muted">Everything on this page uses <strong>demonstration data</strong> kept in your browser.</p>
+  </header>
+
+  <div class="stat-grid">
+    <div class="card stat"><span class="stat-ic"><i data-i="play"></i></span><span class="lbl">Currently serving</span><span class="num" data-bind="serving-label">None</span></div>
+    <div class="card stat"><span class="stat-ic"><i data-i="arrow"></i></span><span class="lbl">Next token</span><span class="num" data-bind="next-label">None</span></div>
+    <div class="card stat"><span class="stat-ic"><i data-i="users"></i></span><span class="lbl">Total waiting</span><span class="num" data-bind="waiting">0</span></div>
+    <div class="card stat"><span class="stat-ic"><i data-i="utensils"></i></span><span class="lbl">Active counters</span><span class="num" data-bind="counters">0</span></div>
+    <div class="card stat"><span class="stat-ic"><i data-i="clock"></i></span><span class="lbl">Estimated waiting time</span><span class="num" data-bind="eta-long">–</span></div>
+  </div>
+
+  <div class="notice warn" id="stabilityMsg" role="status" hidden></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2><i data-i="activity"></i> Queue progress <span class="tag demo">Demo data</span></h2>
+      <div class="progress" role="progressbar" aria-label="Share of tokens finished" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+      <p class="muted small" id="progressText">No tokens yet.</p>
+      <h3>Counter lanes</h3>
+      <div id="lanes" class="lanes"></div>
+    </div>
+    <div class="card">
+      <h2><i data-i="chart"></i> Waiting students over time</h2>
+      <div id="spark" class="spark" aria-label="Line chart of waiting students"></div>
+      <p class="muted small">One point is recorded each time the queue changes.</p>
+      <div class="sim-box">
+        <label class="switch"><input type="checkbox" id="simToggle"><span class="slider"></span><span>Simulate queue movement (demo)</span></label>
+        <p class="muted small">When on, simulated students join and counters serve them automatically. One tick equals one simulated minute and happens every few seconds. Keep this page open.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><i data-i="info"></i> How the waiting-time estimate works</h2>
+    <p>Variables: <strong>Q</strong> = students ahead, <strong>λ</strong> = arrival rate per minute, <strong>μ</strong> = service rate per counter per minute, <strong>c</strong> = active counters.</p>
+    <p class="formula">capacity = c × μ &nbsp;&nbsp;|&nbsp;&nbsp; estimated waiting time = Q ÷ capacity &nbsp;&nbsp;|&nbsp;&nbsp; stable only if λ &lt; capacity</p>
+    <p class="muted" id="paramLine"></p>
+    <p class="muted small">This is a simplified estimate for demonstration, not an exact multi-counter queue prediction. For one student the estimate uses their own counter (c = 1, with arrivals shared equally between counters). The sample values of λ and μ are not real cafeteria measurements.</p>
+  </div>
+</section>
+
+<!-- ===================== PAYMENT (DEMO) ===================== -->
+<section class="page" id="page-payment" data-title="Payment" aria-labelledby="h-pay" hidden>
+  <header class="page-head"><h1 id="h-pay" tabindex="-1">Payment</h1><p class="muted">QR demonstration page</p></header>
+  <div class="notice warn strong" role="note"><i data-i="alert"></i><div><strong>This is a demonstration payment interface. Payment is not automatically verified.</strong><br>Nothing here confirms that money was sent. Never share your UPI PIN with anyone.</div></div>
+
+  <div class="grid-2">
+    <div class="card qr-card">
+      <h2><i data-i="qr"></i> Scan to pay</h2>
+      <div class="qr-frame"><img id="qrImg" alt="UPI QR code placeholder. Replace this image with your own UPI QR code." width="320" height="320"></div>
+      <p class="muted small center">Placeholder image: <code>assets/qr-placeholder.png</code>. Replace it with your own UPI QR (see README).</p>
+    </div>
+    <div class="card">
+      <h2><i data-i="wallet"></i> Payment details</h2>
+      <div class="kv"><span>Payee</span><strong id="payPayee"></strong></div>
+      <label for="upiIdBox">UPI ID</label>
+      <div class="input-row">
+        <input id="upiIdBox" type="text" readonly aria-label="UPI ID">
+        <button class="btn" type="button" id="copyUpi"><i data-i="copy"></i> Copy UPI ID</button>
+      </div>
+      <label for="payAmount">Amount (₹)</label>
+      <input id="payAmount" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 50">
+      <p class="form-msg" id="payMsg" role="status" hidden></p>
+      <button class="btn primary block" type="button" id="payBtn"><i data-i="phone"></i> Pay Using UPI</button>
+      <p class="muted small">On a phone with a UPI app this opens the app with the details filled in. On a computer, scan the QR code with your phone instead.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><i data-i="info"></i> How to scan the QR code</h2>
+    <ol class="plain-list">
+      <li>Open any UPI app on your phone (Google Pay, PhonePe, Paytm, BHIM or your bank app).</li>
+      <li>Choose <strong>Scan QR</strong> and point the camera at the QR code above.</li>
+      <li>Check the payee name and type the amount.</li>
+      <li>Enter your UPI PIN <strong>only inside your UPI app</strong>, never on this website.</li>
+      <li>Keep the payment receipt from your UPI app. This website cannot verify or record it.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section class="page" id="page-about" data-title="About" aria-labelledby="h-about" hidden>
+  <header class="page-head"><h1 id="h-about" tabindex="-1">About the project</h1><p class="muted">Smart Cafeteria Queue Management System</p></header>
+  <div class="notice"><i data-i="info"></i><div>This is an <strong>academic prototype</strong> made for a first-year B.Tech CSE (Cybersecurity) mini-project. It is <strong>not officially affiliated</strong> with the university or the cafeteria.</div></div>
+  <div class="grid-2">
+    <article class="card"><h2>Problem statement</h2><p>Between 12:30 PM and 1:30 PM, the billing counter of the main college cafeteria has a long queue. Students lose lunch time and may be late for afternoon classes.</p></article>
+    <article class="card"><h2>Objectives</h2><ul class="plain-list">
+      <li>Reduce time students spend standing in line.</li>
+      <li>Show queue position and estimated waiting time.</li>
+      <li>Give staff a simple way to call and manage tokens.</li>
+      <li>Build it with free tools and no backend.</li></ul></article>
+    <article class="card"><h2>Proposed solution</h2><p>A website where students generate digital tokens, follow the queue live, and where staff call the next token. A demo payment page shows how a UPI QR could be displayed.</p></article>
+    <article class="card"><h2>Technologies used</h2><ul class="plain-list">
+      <li>HTML5 for structure</li><li>CSS3 for layout and animation</li><li>Vanilla JavaScript for logic</li>
+      <li>localStorage for demo data</li><li>GitHub and GitHub Pages for free hosting</li></ul></article>
+    <article class="card"><h2>Benefits</h2><ul class="plain-list">
+      <li>Shorter, calmer lines</li><li>More lunch time for students</li><li>Clear information before joining a queue</li><li>No cost to run</li></ul></article>
+    <article class="card"><h2>Limitations</h2><ul class="plain-list">
+      <li>Data lives only in one browser. Different phones do not see each other's tokens.</li>
+      <li>The admin PIN is for demonstration and gives no real security.</li>
+      <li>Waiting times use a simplified formula and sample numbers.</li>
+      <li>Payments are never verified by this website.</li></ul></article>
+    <article class="card"><h2>Future improvements</h2><ul class="plain-list">
+      <li>A real backend and database so all devices share one queue.</li>
+      <li>Proper staff login with accounts.</li>
+      <li>Pre-ordering of meals and menu management.</li>
+      <li>Verified online payments through an approved payment gateway.</li>
+      <li>Notifications when a token is close to being called.</li></ul></article>
+    <article class="card"><h2>Security notes</h2><ul class="plain-list">
+      <li>No bank details, UPI PINs or passwords are stored or asked for.</li>
+      <li>Names are shown as plain text so typed code cannot run.</li>
+      <li>Only demo data is saved, in your own browser.</li></ul></article>
+  </div>
+</section>
+
+<!-- ===================== ADMIN ===================== -->
+<section class="page" id="page-admin" data-title="Admin" aria-labelledby="h-admin" hidden>
+  <header class="page-head"><h1 id="h-admin" tabindex="-1">Admin dashboard</h1><p class="muted">For cafeteria staff (demonstration)</p></header>
+
+  <div class="card narrow" id="adminLock">
+    <h2><i data-i="lock"></i> Demo admin access</h2>
+    <div class="notice warn"><i data-i="alert"></i><div><strong>Demonstration only, not real security.</strong> The PIN is written inside script.js and anyone can read it. A real system needs a server and proper login. Demo PIN: <code id="pinHint"></code></div></div>
+    <form id="adminForm" novalidate>
+      <label for="adminPin">Enter demo PIN</label>
+      <input id="adminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+      <p class="form-msg" id="adminMsg" role="alert" hidden></p>
+      <button class="btn primary block" type="submit"><i data-i="lock"></i> Open dashboard</button>
+    </form>
+  </div>
+
+  <div id="adminPanel" hidden>
+    <div class="btn-row admin-actions">
+      <button class="btn primary" type="button" id="btnCallNext"><i data-i="skip"></i> Call next token</button>
+      <button class="btn" type="button" id="btnSample"><i data-i="plus"></i> Add sample students</button>
+      <button class="btn danger" type="button" id="btnResetQueue"><i data-i="trash"></i> Reset demo queue</button>
+      <button class="btn ghost" type="button" id="btnLogout">Log out</button>
+    </div>
+    <p class="form-msg ok" id="adminToast" role="status" hidden></p>
+
+    <div class="stat-grid">
+      <div class="card stat"><span class="lbl">Total tokens generated</span><span class="num" data-bind="a-total">0</span></div>
+      <div class="card stat"><span class="lbl">Waiting</span><span class="num" data-bind="a-waiting">0</span></div>
+      <div class="card stat"><span class="lbl">Serving</span><span class="num" data-bind="a-serving">0</span></div>
+      <div class="card stat"><span class="lbl">Completed</span><span class="num" data-bind="a-completed">0</span></div>
+      <div class="card stat"><span class="lbl">Average estimated wait</span><span class="num" data-bind="a-avg">–</span></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2><i data-i="chart"></i> Token status</h2>
+        <div class="donut-row"><div class="donut" id="donut" role="img" aria-label="Token status chart"><span id="donutCenter">0</span></div><ul class="legend" id="legend"></ul></div>
+      </div>
+      <div class="card">
+        <h2><i data-i="utensils"></i> Billing counters</h2>
+        <div id="counterList" class="counter-list"></div>
+        <form id="addCounterForm" class="input-row" novalidate>
+          <input id="newCounterName" type="text" maxlength="20" placeholder="New counter name" aria-label="New counter name">
+          <button class="btn" type="submit"><i data-i="plus"></i> Add counter</button>
+        </form>
+        <p class="form-msg" id="counterMsg" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i data-i="clock"></i> Demo queue settings</h2>
+      <form id="paramForm" class="param-form" novalidate>
+        <div><label for="lambdaIn">λ arrivals per minute</label><input id="lambdaIn" type="number" step="0.05" min="0.05" max="20"></div>
+        <div><label for="muIn">μ served per counter per minute</label><input id="muIn" type="number" step="0.05" min="0.05" max="20"></div>
+        <button class="btn" type="submit">Save values</button>
+      </form>
+      <p class="form-msg" id="paramMsg" role="status" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2><i data-i="ticket"></i> All tokens</h2>
+      <div class="chips" id="filterChips" role="group" aria-label="Filter tokens">
+        <button type="button" class="chip on" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="waiting">Waiting</button>
+        <button type="button" class="chip" data-filter="serving">Serving</button>
+        <button type="button" class="chip" data-filter="completed">Completed</button>
+        <button type="button" class="chip" data-filter="cancelled">Cancelled</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="adminTable">
+          <thead><tr><th>Token</th><th>Name</th><th>Counter</th><th>Status</th><th>Est. wait</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted small" id="adminEmpty">No tokens to show.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><strong>Smart Cafeteria</strong>: Less Waiting. More Time for Lunch.</p>
+    <p class="muted small">Academic prototype for a first-year B.Tech CSE (Cybersecurity) mini-project. Not affiliated with any university or cafeteria. No real payments, no real-time sharing between devices.</p>
+    <p><button type="button" class="link-btn" id="btnResetAll"><i data-i="refresh"></i> Reset all demo data</button></p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="script.js"></script>
+</body>
+</html>
